@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,">
+<title>STC result viewer</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="wrap">
+
+<header class="intro">
+  <p class="kicker">STC &middot; result viewer</p>
+  <h1>Click a spot on a photo, declare how much heat, see what happens.</h1>
+  <p>Each result below starts from one photograph and one click. A torch is aimed at the clicked object for 8 seconds
+  at the chosen heat. STC solves the heat in the object, works out which changes it reaches (melting, browning,
+  charring and so on) and where, and then renders the video.</p>
+  <details class="howto">
+    <summary>How to use this page</summary>
+    <ol>
+      <li>Pick a photograph from the strip below.</li>
+      <li>Choose the heat: <b>x1</b> is a calibrated butane torch, <b>x4</b> is four times that heat flux.</li>
+      <li>The three videos play in step: frame for frame they show the same moment.
+        Use <b>Pause</b> and <b>Restart</b> under them.</li>
+    </ol>
+    <p>Everything here is precomputed. The live version, where you upload your own photo and click anywhere,
+    runs on a server and is not part of this page.</p>
+  </details>
+</header>
+
+<section class="picker" aria-label="Photographs">
+  <h2>Photographs</h2>
+  <p class="sub">Rendered results: the solver followed by the trained renderer, at heat x1 and x4.</p>
+  <div class="thumbs" id="thumbs-gallery"></div>
+  <p class="sub">More photographs, <b>physics only, no trained renderer</b>: one heat level each.</p>
+  <div class="thumbs" id="thumbs-test"></div>
+</section>
+
+<section class="viewer" id="viewer" aria-live="polite">
+  <div class="top">
+    <figure class="photo">
+      <img id="mask" alt="" width="640" height="480">
+      <figcaption>The click (small circle) and the object it selected (outlined).</figcaption>
+    </figure>
+    <div class="facts">
+      <h2 id="title">&nbsp;</h2>
+      <p class="tag" id="tag"></p>
+      <div class="heat" role="radiogroup" aria-label="Heat">
+        <span class="lbl">Heat</span>
+        <button type="button" role="radio" data-heat="x1">x1</button>
+        <button type="button" role="radio" data-heat="x4">x4</button>
+      </div>
+      <dl id="facts"></dl>
+    </div>
+  </div>
+
+  <p class="note" id="note" hidden></p>
+  <div class="vids" id="vids">
+    <figure class="vid" id="fig-stc">
+      <div class="box"><video id="v-stc" muted loop playsinline autoplay preload="auto"></video></div>
+      <figcaption><b>STC video</b><span>the trained renderer on the physics</span></figcaption>
+    </figure>
+    <figure class="vid">
+      <div class="box"><video id="v-temp" muted loop playsinline autoplay preload="auto"></video></div>
+      <figcaption><b>Temperature</b><span>hottest surface temperature reached so far</span></figcaption>
+    </figure>
+    <figure class="vid">
+      <div class="box"><video id="v-guide" muted loop playsinline autoplay preload="auto"></video></div>
+      <figcaption><b>Guide video</b><span>a simple render of the physics, before the renderer</span></figcaption>
+    </figure>
+  </div>
+  <div class="ctl">
+    <button type="button" id="b-play">Pause</button>
+    <button type="button" id="b-restart">Restart</button>
+    <span class="hint" id="clock"></span>
+  </div>
+
+  <div class="plots">
+    <figure class="curve">
+      <img id="curve" alt="Temperature on the object over time">
+      <figcaption>Temperature on the object over time. Dotted lines: the temperatures where this material starts to
+      change. Yellow band: torch on.</figcaption>
+    </figure>
+    <figure class="strip">
+      <img id="tstrip" alt="Hottest surface temperature, five frames">
+      <figcaption>Hottest surface temperature so far, five moments.</figcaption>
+      <img id="rstrip" alt="Guide frames with the change region">
+      <figcaption>Change region: the guide frames, with the part of the picture the renderer is allowed to change
+      outlined in blue. Everything outside stays the photo.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<footer class="foot">
+  <p>Photographs are from Wikimedia Commons, used under their licences:
+    <a href="credits.html">photo credits and licences</a>.</p>
+</footer>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
