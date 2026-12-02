@@ -5,99 +5,107 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="data:,">
-<title>STC result viewer</title>
-<link rel="stylesheet" href="assets/style.css">
+<title>STC</title>
+<link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
-<main class="wrap">
+<div class="gradio-container">
+<main class="app">
 
-<header class="intro">
-  <p class="kicker">STC &middot; result viewer</p>
-  <h1>Click a spot on a photo, declare how much heat, see what happens.</h1>
-  <p>Each result below starts from one photograph and one click. A torch is aimed at the clicked object for 8 seconds
-  at the chosen heat. STC solves the heat in the object, works out which changes it reaches (melting, browning,
-  charring and so on) and where, and then renders the video.</p>
-  <details class="howto">
-    <summary>How to use this page</summary>
-    <ol>
-      <li>Pick a photograph from the strip below.</li>
-      <li>Choose the heat: <b>x1</b> is a calibrated butane torch, <b>x4</b> is four times that heat flux.</li>
-      <li>The three videos play in step: frame for frame they show the same moment.
-        Use <b>Pause</b> and <b>Restart</b> under them.</li>
-    </ol>
-    <p>Everything here is precomputed. The live version, where you upload your own photo and click anywhere,
-    runs on a server and is not part of this page.</p>
-  </details>
-</header>
+<div class="prose" id="title">
+  <h1>STC</h1>
+  <p>Click an object in a photograph and choose a heat. STC simulates the heat in the object and shows what changes,
+  where and when.</p>
+</div>
 
-<section class="picker" aria-label="Photographs">
-  <h2>Photographs</h2>
-  <p class="sub">Rendered results: the solver followed by the trained renderer, at heat x1 and x4.</p>
-  <div class="thumbs" id="thumbs-gallery"></div>
-  <p class="sub">More photographs, <b>physics only, no trained renderer</b>: one heat level each.</p>
-  <div class="thumbs" id="thumbs-test"></div>
-</section>
-
-<section class="viewer" id="viewer" aria-live="polite">
-  <div class="top">
-    <figure class="photo">
-      <img id="mask" alt="" width="640" height="480">
-      <figcaption>The click (small circle) and the object it selected (outlined).</figcaption>
-    </figure>
-    <div class="facts">
-      <h2 id="title">&nbsp;</h2>
-      <p class="tag" id="tag"></p>
-      <div class="heat" role="radiogroup" aria-label="Heat">
-        <span class="lbl">Heat</span>
-        <button type="button" role="radio" data-heat="x1">x1</button>
-        <button type="button" role="radio" data-heat="x4">x4</button>
+<div class="row top">
+  <div class="col left">
+    <div class="block media" id="canvas-block">
+      <span class="blabel"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Click the object</span>
+      <div class="canvas" id="canvas">
+        <div class="empty" id="canvas-empty"><svg class="ic big" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+        <div class="imgwrap" id="imgwrap" hidden>
+          <img id="canvas-img" alt="The selected photograph with the object mask at the click" width="640" height="480">
+          <span class="dot" id="dot"></span>
+        </div>
       </div>
-      <dl id="facts"></dl>
+    </div>
+    <p class="note" id="status-click">1. Pick a photo or upload one.  2. Click the object.  3. Set material, thickness and heat.  4. Run.</p>
+    <div class="tabs" data-tabs="src">
+      <div class="tabnav" role="tablist">
+        <button type="button" role="tab" class="sel" data-tab="gallery">Gallery</button>
+        <button type="button" role="tab" data-tab="upload">Upload</button>
+      </div>
+      <div class="tabpanel" data-panel="gallery">
+        <div class="block gallery"><div class="grid" id="gallery"></div></div>
+        <p class="note">Unseen test photographs from the paper (16 of its 41), then 10 more photographs marked
+        <b>physics only</b>: these have no trained renderer video.</p>
+      </div>
+      <div class="tabpanel" data-panel="upload" hidden>
+        <div class="block media upload">
+          <span class="blabel"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Your photo (cropped to 640 x 480)</span>
+          <div class="upmsg">Uploads need the live server. This page shows precomputed runs of the app for the gallery photos only.</div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <p class="note" id="note" hidden></p>
-  <div class="vids" id="vids">
-    <figure class="vid" id="fig-stc">
-      <div class="box"><video id="v-stc" muted loop playsinline autoplay preload="auto"></video></div>
-      <figcaption><b>STC video</b><span>the trained renderer on the physics</span></figcaption>
-    </figure>
-    <figure class="vid">
-      <div class="box"><video id="v-temp" muted loop playsinline autoplay preload="auto"></video></div>
-      <figcaption><b>Temperature</b><span>hottest surface temperature reached so far</span></figcaption>
-    </figure>
-    <figure class="vid">
-      <div class="box"><video id="v-guide" muted loop playsinline autoplay preload="auto"></video></div>
-      <figcaption><b>Guide video</b><span>a simple render of the physics, before the renderer</span></figcaption>
-    </figure>
+  <div class="col right">
+    <div class="block form">
+      <label class="field"><span class="flabel">Material</span>
+        <span class="selectwrap"><select id="material" disabled><option>poplar wood</option></select></span></label>
+      <label class="field"><span class="flabel">Object word (helps the mask)</span>
+        <input id="word" type="text" value="poplar wood" disabled></label>
+      <label class="field"><span class="flabel">Thickness (mm, 0 = thick block)</span>
+        <input id="thickness" type="number" value="15" disabled></label>
+      <fieldset class="field radio" id="heat"><legend class="flabel">Heat (butane torch, x1 = calibrated torch)</legend></fieldset>
+      <fieldset class="field radio" id="torch"><legend class="flabel">Torch on for</legend></fieldset>
+      <fieldset class="field radio" id="mask"><legend class="flabel">Mask</legend></fieldset>
+      <p class="note small">On this page, material, object word, thickness and mask are fixed to the photo.</p>
+    </div>
+    <div class="block form clickrow">
+      <label class="field"><span class="flabel">Click x</span><input id="cx" type="number" min="0" max="639" step="1"></label>
+      <label class="field"><span class="flabel">Click y</span><input id="cy" type="number" min="0" max="479" step="1"></label>
+    </div>
+    <button type="button" class="primary lg" id="run">Run STC</button>
+    <div class="prose" id="status"></div>
   </div>
-  <div class="ctl">
-    <button type="button" id="b-play">Pause</button>
-    <button type="button" id="b-restart">Restart</button>
-    <span class="hint" id="clock"></span>
-  </div>
+</div>
 
-  <div class="plots">
-    <figure class="curve">
-      <img id="curve" alt="Temperature on the object over time">
-      <figcaption>Temperature on the object over time. Dotted lines: the temperatures where this material starts to
-      change. Yellow band: torch on.</figcaption>
-    </figure>
-    <figure class="strip">
-      <img id="tstrip" alt="Hottest surface temperature, five frames">
-      <figcaption>Hottest surface temperature so far, five moments.</figcaption>
-      <img id="rstrip" alt="Guide frames with the change region">
-      <figcaption>Change region: the guide frames, with the part of the picture the renderer is allowed to change
-      outlined in blue. Everything outside stays the photo.</figcaption>
-    </figure>
+<div class="prose"><h3>Result</h3></div>
+<div class="tabs" data-tabs="res">
+  <div class="tabnav" role="tablist">
+    <button type="button" role="tab" class="sel" data-tab="temp">Temperature</button>
+    <button type="button" role="tab" data-tab="where">Where it changes</button>
+    <button type="button" role="tab" data-tab="guide">Guide video</button>
+    <button type="button" role="tab" data-tab="stc">STC video</button>
   </div>
-</section>
+  <div class="tabpanel" data-panel="temp">
+    <div class="row">
+      <div class="block media out h360" data-kind="video" id="o-tvid"><span class="blabel"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-4v12l-6-4z"/></svg>Hottest surface temperature so far (live)</span></div>
+      <div class="block media out h360" data-kind="image" id="o-curve"><span class="blabel"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Temperature on the object (live)</span></div>
+    </div>
+    <div class="block media out strip" data-kind="image" id="o-tstrip"><span class="blabel"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Hottest surface temperature so far, five frames (live)</span></div>
+  </div>
+  <div class="tabpanel" data-panel="where" hidden>
+    <div class="block media out strip" data-kind="image" id="o-rstrip"><span class="blabel"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Guide frames, with the region the renderer may change in blue (live)</span></div>
+  </div>
+  <div class="tabpanel" data-panel="guide" hidden>
+    <div class="block media out h420" data-kind="video" id="o-gvid"><span class="blabel"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-4v12l-6-4z"/></svg>Guide video, the CPU render of the physics (live)</span></div>
+  </div>
+  <div class="tabpanel" data-panel="stc" hidden>
+    <div class="block media out h420" data-kind="video" id="o-svid"><span class="blabel"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-4v12l-6-4z"/></svg>STC video (precomputed)</span></div>
+    <p class="note" id="stc-note"></p>
+  </div>
+</div>
+<div class="prose" id="summary"></div>
+<p class="note">On this page every result was precomputed by running the app: the SAM 3 mask, solver, temperature
+maps, change region and guide video on the CPU, and the STC renderer video for the gallery photos only. The live app
+computes the CPU parts for any photo and click.</p>
+<p class="footer"><a href="credits.html">Photo credits</a></p>
 
-<footer class="foot">
-  <p>Photographs are from Wikimedia Commons, used under their licences:
-    <a href="credits.html">photo credits and licences</a>.</p>
-</footer>
 </main>
+</div>
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 </body>

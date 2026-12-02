@@ -1,165 +1,179 @@
+/* Static copy of the STC Gradio app (class_1202/demo/app.py): same layout and wording, precomputed runs. */
 (function () {
   "use strict";
   var D = window.STC_DATA;
-  var byId = {};
-  D.items.forEach(function (it) { byId[it.id] = it; });
   var $ = function (id) { return document.getElementById(id); };
-  var vids = [$("v-stc"), $("v-temp"), $("v-guide")];
-  var FPS = 6;
-  var cur = { id: null, heat: null };
-  var playing = true;
+  var HOWTO = $("status-click").textContent;
+  var cur = null;            // selected photo item
+  var click = null;          // [x, y] shown on the canvas
 
-  function el(tag, attrs, text) {
-    var e = document.createElement(tag);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text) e.textContent = text;
-    return e;
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; });
+  }
+  function md(s) {           // the app's summary markdown: paragraphs and **bold**
+    return String(s || "").split(/\n\n+/).filter(Boolean).map(function (p) {
+      return "<p>" + esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>") + "</p>";
+    }).join("");
   }
 
-  function thumbs() {
-    D.items.forEach(function (it) {
-      var b = el("button", { type: "button", "class": "thumb", "data-id": it.id });
-      var img = el("img", { src: "assets/thumbs/" + it.id + ".jpg", alt: "", loading: "lazy", width: "240", height: "180" });
-      b.appendChild(img);
-      b.appendChild(el("span", {}, it.label));
+  // ---------------------------------------------------------------- radios
+  function radios(id, values, value, disabled) {
+    var fs = $(id), box = document.createElement("div");
+    box.className = "pills";
+    values.forEach(function (v) {
+      var l = document.createElement("label");
+      l.className = "pill" + (disabled ? " off" : "");
+      l.dataset.v = v;
+      l.innerHTML = '<input type="radio" name="' + id + '" value="' + esc(v) + '"' + (v === value ? " checked" : "") +
+        (disabled ? " disabled" : "") + "><span>" + esc(v) + "</span>";
+      box.appendChild(l);
+    });
+    fs.appendChild(box);
+    if (!disabled) box.addEventListener("change", markReady);
+  }
+  function val(id) { var c = document.querySelector('input[name="' + id + '"]:checked'); return c ? c.value : null; }
+  radios("heat", D.heats, "x1");
+  radios("torch", D.torch, "8 s");
+  radios("mask", ["auto", "small", "medium", "large"], "auto", true);
+
+  function markReady() {     // grey out (but keep clickable) heat/torch values with no finished run for this photo
+    var h = val("heat"), t = val("torch");
+    document.querySelectorAll("#heat .pill").forEach(function (l) {
+      var ok = !cur || !!(cur.runs[l.dataset.v + "|" + t] || {}).files;
+      l.classList.toggle("nr", !ok);
+      l.title = ok ? "" : "Still being computed for this photo at torch " + t;
+    });
+    document.querySelectorAll("#torch .pill").forEach(function (l) {
+      var ok = !cur || !!(cur.runs[h + "|" + l.dataset.v] || {}).files;
+      l.classList.toggle("nr", !ok);
+      l.title = ok ? "" : "Still being computed for this photo at heat " + h;
+    });
+  }
+
+  // ---------------------------------------------------------------- gallery
+  var grid = $("gallery");
+  D.items.forEach(function (it, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "thumb";
+    b.dataset.i = i;
+    b.title = it.label + (it.kind === "test" ? " (physics only, no trained renderer)" : "");
+    b.innerHTML = '<img src="assets/thumbs/' + it.id + '.jpg" alt="' + esc(it.label) + '" loading="lazy" width="240" height="180">' +
+      (it.kind === "test" ? '<span class="badge">physics only</span>' : "") + '<span class="cap">' + esc(it.label) + "</span>";
+    b.addEventListener("click", function () { pick(i); });
+    grid.appendChild(b);
+  });
+
+  function setClick(x, y) {
+    click = [Math.max(0, Math.min(639, Math.round(x))), Math.max(0, Math.min(479, Math.round(y)))];
+    $("cx").value = click[0];
+    $("cy").value = click[1];
+    var d = $("dot");
+    d.style.left = (click[0] / 640 * 100) + "%";
+    d.style.top = (click[1] / 480 * 100) + "%";
+  }
+
+  function pick(i) {         // on_gallery: photo, mask preview at the paper's click, material, thickness, word
+    cur = D.items[i];
+    document.querySelectorAll(".thumb").forEach(function (b) { b.classList.toggle("sel", +b.dataset.i === i); });
+    $("canvas-empty").hidden = true;
+    $("imgwrap").hidden = false;
+    $("canvas-img").src = "assets/photos/" + cur.id + ".jpg";
+    setClick(cur.click[0], cur.click[1]);
+    $("material").innerHTML = "<option>" + esc(cur.material) + "</option>";
+    $("word").value = cur.word;
+    $("thickness").value = cur.thickness;
+    $("status-click").textContent = (cur.kind === "gallery"
+      ? "Gallery photo, with the paper's click. Click elsewhere to try another point. "
+      : "Test photo, physics only (no trained renderer), with its saved click. Click elsewhere to try another point. ") +
+      cur.mask_msg;
+    markReady();
+  }
+
+  function moved() {
+    if (!cur) return;
+    var same = click[0] === cur.click[0] && click[1] === cur.click[1];
+    $("status-click").textContent = same ? "Back at the photo's precomputed click. " + cur.mask_msg
+      : "Your click: (" + click[0] + ", " + click[1] + "). This page cannot compute a new mask or run; Run shows the " +
+        "precomputed run at the photo's click (" + cur.click[0] + ", " + cur.click[1] + ").";
+  }
+
+  $("canvas-img").addEventListener("click", function (e) {
+    var r = e.currentTarget.getBoundingClientRect();
+    setClick((e.clientX - r.left) / r.width * 640, (e.clientY - r.top) / r.height * 480);
+    moved();
+  });
+  ["cx", "cy"].forEach(function (id) {
+    $(id).addEventListener("change", function () {
+      if (!cur) { $(id).value = ""; $("status-click").textContent = "Pick or upload a photo first."; return; }
+      setClick(+$("cx").value || 0, +$("cy").value || 0);
+      moved();
+    });
+  });
+
+  // ---------------------------------------------------------------- tabs
+  document.querySelectorAll(".tabs").forEach(function (t) {
+    var btns = t.querySelectorAll(":scope > .tabnav button");
+    btns.forEach(function (b) {
       b.addEventListener("click", function () {
-        show(it.id, cur.heat);
-        var top = $("viewer").getBoundingClientRect().top;
-        if (top > window.innerHeight * 0.5) $("viewer").scrollIntoView({ behavior: "smooth", block: "start" });
+        btns.forEach(function (x) { x.classList.toggle("sel", x === b); x.setAttribute("aria-selected", x === b); });
+        t.querySelectorAll(":scope > .tabpanel").forEach(function (p) { p.hidden = p.dataset.panel !== b.dataset.tab; });
+        t.querySelectorAll(":scope > .tabpanel:not([hidden]) video").forEach(function (v) { v.play().catch(function () {}); });
       });
-      $(it.kind === "gallery" ? "thumbs-gallery" : "thumbs-test").appendChild(b);
     });
-  }
+  });
 
-  function heats(it) { return Object.keys(it.runs).sort(); }
-
-  function fact(dl, k, v) { dl.appendChild(el("dt", {}, k)); dl.appendChild(el("dd", {}, v)); }
-
-  function show(id, heat) {
-    var it = byId[id] || D.items[0];
-    var hs = heats(it);
-    if (hs.indexOf(heat) < 0) heat = hs.indexOf("x1") >= 0 ? "x1" : hs[0];
-    cur = { id: it.id, heat: heat };
-    var key = it.runs[heat], r = D.runs[key], base = "assets/runs/" + key + "/";
-
-    document.querySelectorAll(".thumb").forEach(function (t) {
-      t.setAttribute("aria-current", t.getAttribute("data-id") === it.id ? "true" : "false");
-    });
-    document.querySelectorAll(".heat button").forEach(function (b) {
-      var h = b.getAttribute("data-heat"), ok = hs.indexOf(h) >= 0;
-      b.disabled = !ok;
-      b.title = ok ? "" : "not available for this photograph";
-      b.setAttribute("aria-checked", h === heat ? "true" : "false");
-    });
-
-    $("title").textContent = it.label;
-    var tag = $("tag");
-    if (it.kind === "test") {
-      tag.textContent = "Physics only, no trained renderer";
-      tag.className = "tag physics";
-    } else {
-      tag.textContent = "Solver and trained renderer";
-      tag.className = "tag";
-    }
-    $("mask").src = base + "mask.jpg";
-    $("mask").alt = "The photograph of " + it.label + " with the click and the selected object";
-
-    var dl = $("facts");
-    dl.textContent = "";
-    fact(dl, "Material", it.material);
-    fact(dl, "Thickness", it.thickness_mm + " mm");
-    fact(dl, "Torch", "on from 1 s to 9 s, heat " + heat);
-    fact(dl, "Clip length", r.t_end + " s of simulated time");
-    fact(dl, "Hottest surface", r.Tc_max + " °C");
-    fact(dl, "Hottest inside", r.Tbody_max + " °C");
-    var st = r.stages.map(function (s) { return s[0]; });
-    fact(dl, "Changes at the end", st.length ? st.join(", ") : "no visible change");
-
-    var note = $("note");
-    if (r.stc) {
-      $("fig-stc").hidden = false;
-      $("vids").className = "vids";
-      note.hidden = true;
-      setVid(vids[0], base + "stc.mp4");
-    } else {
-      vids[0].pause();
-      vids[0].removeAttribute("src");
-      vids[0].removeAttribute("poster");
-      vids[0].load();
-      $("fig-stc").hidden = true;
-      $("vids").className = "vids two";
-      note.hidden = false;
-      note.textContent = it.kind === "test"
-        ? "Physics only: no trained renderer was run on this photograph. The guide video shows the physics."
-        : "No rendered STC video at heat " + heat + " for this photograph, only at x1. The guide video shows the physics.";
-    }
-    setVid(vids[1], base + "temperature.mp4");
-    setVid(vids[2], base + "guide.mp4");
-    $("curve").src = base + "curve.webp";
-    $("tstrip").src = base + "tstrip.webp";
-    $("rstrip").src = base + "rstrip.webp";
-    var h = "#" + it.id + "/" + heat;
-    if (location.hash !== h) history.replaceState(null, "", h);
-    restart();
-  }
-
-  function setVid(v, src) {
-    v.poster = src.replace(/\.mp4$/, ".jpg");
-    v.src = src;
-    v.load();
-  }
-
-  function live() { return vids.filter(function (v) { return v.getAttribute("src"); }); }
-
-  function restart() {
-    live().forEach(function (v) {
-      try { v.currentTime = 0; } catch (e) { /* not loaded yet */ }
-    });
-    if (playing) playAll();
-  }
-
-  function playAll() {
-    live().forEach(function (v) {
-      var p = v.play();
-      if (p && p.catch) p.catch(function () { /* autoplay refused; the poster stays */ });
-    });
-  }
-
-  // keep the panels on the same frame: the temperature video leads, the others follow when they drift
-  var last = 0;
-  vids[1].addEventListener("timeupdate", function () {
-    var t = vids[1].currentTime;
-    $("clock").textContent = "frame " + (Math.min(24, Math.floor(t * FPS + 1e-3)) + 1) + " of 25";
-    var wrapped = t + 0.05 < last;
-    last = t;
-    [vids[0], vids[2]].forEach(function (v) {
-      if (!v.getAttribute("src") || v.readyState < 2) return;
-      if (wrapped || Math.abs(v.currentTime - t) > 0.25) {
-        try { v.currentTime = t; } catch (e) { /* ignore */ }
+  // ---------------------------------------------------------------- outputs
+  var OUT = {temperature_mp4: "o-tvid", curve: "o-curve", temperature_strip: "o-tstrip", region_strip: "o-rstrip",
+             guide_mp4: "o-gvid", stc_mp4: "o-svid"};
+  var EMPTY = {};
+  Object.keys(OUT).forEach(function (k) {
+    var el = $(OUT[k]);
+    EMPTY[k] = '<div class="empty">' + (el.dataset.kind === "video"
+      ? '<svg class="ic big" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-4v12l-6-4z"/></svg>'
+      : '<svg class="ic big" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>') + "</div>";
+  });
+  function show(files) {
+    Object.keys(OUT).forEach(function (k) {
+      var el = $(OUT[k]), lab = el.querySelector(".blabel").outerHTML, src = files && files[k];
+      if (!src) { el.innerHTML = lab + EMPTY[k]; return; }
+      if (el.dataset.kind === "video") {
+        el.innerHTML = lab;
+        var v = document.createElement("video");
+        v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.controls = true;
+        v.setAttribute("playsinline", ""); v.setAttribute("muted", ""); v.preload = "auto";
+        v.src = src;
+        el.appendChild(v);
+        if (!el.closest(".tabpanel").hidden) v.play().catch(function () {});
+      } else {
+        el.innerHTML = lab + '<img class="res" alt="" src="' + src + '">';
       }
     });
-  });
-
-  $("b-play").addEventListener("click", function () {
-    playing = !playing;
-    this.textContent = playing ? "Pause" : "Play";
-    if (playing) playAll(); else live().forEach(function (v) { v.pause(); });
-  });
-  $("b-restart").addEventListener("click", restart);
-  document.querySelectorAll(".heat button").forEach(function (b) {
-    b.addEventListener("click", function () { show(cur.id, b.getAttribute("data-heat")); });
-  });
-  window.addEventListener("hashchange", fromHash);
-
-  function fromHash() {
-    var m = location.hash.slice(1).split("/");
-    if (m[0] && byId[m[0]]) {
-      if (m[0] !== cur.id || m[1] !== cur.heat) show(m[0], m[1]);
-    } else if (!cur.id) {
-      show(D.items[0].id, "x1");
-    }
   }
+  show(null);
 
-  thumbs();
-  fromHash();
+  $("run").addEventListener("click", function () {
+    var st = $("status");
+    if (!cur) { st.innerHTML = "<p>Pick or upload a photo first.</p>"; return; }
+    var h = val("heat"), t = val("torch"), r = cur.runs[h + "|" + t];
+    if (!r) {
+      show(null); $("stc-note").textContent = ""; $("summary").innerHTML = "";
+      st.innerHTML = "<p>Heat " + esc(h) + " with the torch on for " + esc(t) + " is still being computed for this photo. " +
+        "Try another heat or torch, or come back later.</p>";
+      return;
+    }
+    if (!r.files) {
+      show(null); $("stc-note").textContent = ""; $("summary").innerHTML = "";
+      st.innerHTML = "<p>" + esc(r.failed) + "</p><p>This is the app's own answer for this photo, click and setting.</p>";
+      return;
+    }
+    var same = click && click[0] === cur.click[0] && click[1] === cur.click[1];
+    var extra = r.status.replace(/^Done in \d+ s\.\s*/, "");
+    st.innerHTML = "<p>Precomputed. This run took " + r.secs + " s on the CPU." + (extra ? " " + esc(extra) : "") + "</p>" +
+      (same ? "" : "<p>Your click differs, so this run shows the photo's precomputed click (" + cur.click[0] + ", " +
+        cur.click[1] + ").</p>");
+    show(r.files);
+    $("stc-note").textContent = r.stc_note;
+    $("summary").innerHTML = md(r.summary);
+  });
 })();
