@@ -286,102 +286,26 @@ ul.tight { margin: 0; padding-left: 20px; }
 ul.tight li { padding: 2px 0; line-height: 1.45; }
 
 /* ---------- News: cosmos feed (real night-sky photo) ---------- */
-:root        { --news-date: #9fd0ff; --news-line: rgba(255,255,255,0.16); --news-text: #eef2ff; }
-html[data-theme="dark"] { --news-date: #9fd0ff; --news-line: rgba(255,255,255,0.16); --news-text: #eef2ff; }
-
-/* centered, narrower card wrapper */
-.news-block { display: flex; justify-content: center; margin: 4px 0 22px; }
-.news-card {
-  position: relative;
-  width: 100%;
-  max-width: 560px;
-  border-radius: 12px;
-  overflow: hidden;
-  color: var(--news-text);
-  /* soft, semi-transparent panel; galaxy photo sits on a faint layer below */
-  background: rgba(18,20,38,0.45);
-  border: 1px solid rgba(150,170,255,0.20);
-  box-shadow: 0 12px 32px -14px rgba(20,20,60,0.45), inset 0 0 50px rgba(0,0,0,0.30);
-}
-/* faint, transparent galaxy image layer */
-.news-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: url("assets/img/night_sky.jpg") center 35% / cover no-repeat;
-  opacity: 0.8;                /* picture itself made transparent */
-  pointer-events: none;
-}
-.news-card > * { position: relative; z-index: 1; }
-.news-card__head {
-  font-family: "Inter", sans-serif;
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #ffffff;
-  padding: 10px 18px;
-  border-bottom: 1px solid var(--news-line);
-}
-.news-card__head::before {
-  content: "\2727";              /* cosmic star — recolorable */
-  margin-right: 9px;
-  font-size: 22px;
-  line-height: 0;
-  vertical-align: -3px;
-  color: #cfe6ff;               /* light blue */
-}
+:root                  { --gold: #a87400; }
+html[data-theme="dark"] { --gold: #ffd24a; }
 
 .news {
-  margin: 0;
-  max-height: 128px;                /* same height; scrolls if it grows */
-  overflow-y: auto;
   display: grid;
   grid-template-columns: max-content 1fr;
-  column-gap: 14px;
-  row-gap: 0;
+  column-gap: 22px;
+  row-gap: 8px;
   align-items: baseline;
-  padding: 6px 18px;
-  font-size: 13px;
+  margin: 6px 0 4px;
+  padding: 0 20px;
 }
-.news dt {
-  font-family: "Inter", sans-serif;
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  color: var(--news-date);
-  white-space: nowrap;
-  padding: 7px 0;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.6);
-}
-.news dd {
-  margin: 0;
-  line-height: 1.45;
-  padding: 7px 0;
-  color: var(--news-text);
-  border-bottom: 1px solid var(--news-line);
-  text-shadow: 0 1px 3px rgba(0,0,0,0.6);
-}
-.news dt { border-bottom: 1px solid var(--news-line); }
-.news dt:last-of-type, .news dd:last-of-type { border-bottom: 0; }
-.news a { color: #bfe0ff; }
-.news a:hover { color: #e6f2ff; }
+.news dt { font-weight: 700; color: var(--link); font-variant-numeric: tabular-nums; }
+.news dd { margin: 0; line-height: 1.4; }
 
-/* Gold Reviewer highlight — bold gold (no glow) */
-.gold {
-  font-weight: 800;
-  color: #ffd24a;
-  letter-spacing: 0.01em;
-}
-
-/* tidy scrollbar */
-.news::-webkit-scrollbar { width: 7px; }
-.news::-webkit-scrollbar-thumb { background: rgba(160,180,255,0.45); border-radius: 4px; }
+/* Gold Reviewer highlight */
+.gold { font-weight: 700; color: var(--gold); }
 
 @media (max-width: 768px) {
-  .news-card { max-width: 100%; }
-  .news { column-gap: 10px; }
+  .news { column-gap: 14px; padding: 0 6px; }
 }
 
 @keyframes fadeIn {
