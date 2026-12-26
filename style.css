@@ -306,7 +306,7 @@ html[data-theme="dark"] {
 }
 .news dt, .news dd {
   margin: 0;
-  padding: 3px 0;
+  padding: 5.5px 0;
   font-size: 14px;
   line-height: 1.35;
 }
