@@ -223,6 +223,32 @@ span.highlight { background-color: var(--cobalt-soft); }
   color: var(--ink-soft);
 }
 
+/* ---------- Current projects: three clips in a row ---------- */
+.projects {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  padding: 8px 20px 0;
+}
+.project video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.projects-credit {
+  margin: 10px 20px 14px;
+  color: var(--ink-soft);
+}
+.projects-credit, .projects-credit a { font-size: 12px; }
+@media (max-width: 768px) {
+  .projects { grid-template-columns: 1fr; padding: 8px 6px 0; }
+  .projects-credit { margin: 10px 6px 14px; }
+}
+
 .experience-logo {
   padding: 10px 24px;
   width: 25%;
