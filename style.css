@@ -228,7 +228,7 @@ span.highlight { background-color: var(--cobalt-soft); }
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
-  padding: 8px 20px 0;
+  padding: 8px 20px 12px;
 }
 .project video {
   display: block;
@@ -239,14 +239,8 @@ span.highlight { background-color: var(--cobalt-soft); }
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.projects-credit {
-  margin: 10px 20px 14px;
-  color: var(--ink-soft);
-}
-.projects-credit, .projects-credit a { font-size: 12px; }
 @media (max-width: 768px) {
-  .projects { grid-template-columns: 1fr; padding: 8px 6px 0; }
-  .projects-credit { margin: 10px 6px 14px; }
+  .projects { grid-template-columns: 1fr; padding: 8px 6px 12px; }
 }
 
 .experience-logo {
@@ -290,14 +284,12 @@ ul.tight li { padding: 2px 0; line-height: 1.45; }
   --gold: #7d5200;
   --news-date: #1f47a8;
   --news-text: #16181d;
-  --news-line: rgba(31,71,168,0.16);
   --news-sky: url("assets/img/night_sky_light.jpg");      /* bleached sky */
 }
 html[data-theme="dark"] {
   --gold: #ffd24a;
   --news-date: #9fd0ff;
   --news-text: #f1f4ff;
-  --news-line: rgba(255,255,255,0.14);
   --news-sky: linear-gradient(rgba(10,12,22,0.22), rgba(10,12,22,0.22)), url("assets/img/night_sky.jpg");
 }
 
@@ -317,11 +309,9 @@ html[data-theme="dark"] {
   padding: 3px 0;
   font-size: 14px;
   line-height: 1.35;
-  border-bottom: 1px solid var(--news-line);
 }
 .news dt { padding-right: 16px; font-weight: 700; color: var(--news-date); font-variant-numeric: tabular-nums; }
 .news dd { color: var(--news-text); }
-.news dt:last-of-type, .news dd:last-of-type { border-bottom: 0; }
 html[data-theme="dark"] .news dt, html[data-theme="dark"] .news dd { text-shadow: 0 1px 3px rgba(0,0,0,0.7); }
 
 /* Gold Reviewer highlight */
