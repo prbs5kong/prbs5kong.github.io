@@ -284,13 +284,13 @@ ul.tight li { padding: 2px 0; line-height: 1.45; }
   --gold: #7d5200;
   --news-date: #1f47a8;
   --news-text: #16181d;
-  --news-sky: url("assets/img/night_sky_light.jpg");      /* bleached sky */
+  --news-sky: url("../assets/img/night_sky_light.jpg");      /* bleached sky */
 }
 html[data-theme="dark"] {
   --gold: #ffd24a;
   --news-date: #9fd0ff;
   --news-text: #f1f4ff;
-  --news-sky: linear-gradient(rgba(10,12,22,0.22), rgba(10,12,22,0.22)), url("assets/img/night_sky.jpg");
+  --news-sky: linear-gradient(rgba(10,12,22,0.22), rgba(10,12,22,0.22)), url("../assets/img/night_sky.jpg");
 }
 
 /* every item visible, on the Milky Way */
