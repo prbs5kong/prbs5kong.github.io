@@ -11,12 +11,11 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.ico">
 <script>
-  // Theme before first paint: saved choice, otherwise the system setting.
+  // Theme before first paint: light, unless the visitor chose dark here before.
   (function () {
     var t = null;
-    try { t = localStorage.getItem('theme'); } catch (e) {}
-    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    document.documentElement.dataset.theme = t;
+    try { t = localStorage.getItem('look'); } catch (e) {}
+    document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
   })();
 </script>
 <style>
@@ -1075,8 +1074,7 @@ const themeButton = $('#theme'), nameTheme = () => { const dark = root.dataset.t
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M20.600 14.300A9 9 0 0 1 9.700 3.400a9 9 0 1 0 10.900 10.900z"/></svg>';
   themeButton.title = dark ? 'Light' : 'Dark'; themeButton.setAttribute('aria-label', 'Switch to the ' + (dark ? 'light' : 'dark') + ' version'); };
 const setTheme = t => { root.dataset.theme = t; nameTheme(); draw4(); dirty = true; wake(); };
-themeButton.addEventListener('click', () => { const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; setTheme(t); try { localStorage.setItem('theme', t); } catch (e) {} });
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { let s = null; try { s = localStorage.getItem('theme'); } catch (_) {} if (!s) setTheme(e.matches ? 'dark' : 'light'); });
+themeButton.addEventListener('click', () => { const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; setTheme(t); try { localStorage.setItem('look', t); } catch (e) {} });
 
 /* publications by interest */
 const filters = $$('#filters button'), works = $$('#publications [data-on]');
